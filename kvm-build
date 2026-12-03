@@ -1,0 +1,43 @@
+#!/bin/bash
+# kvm-build: osc build in a KVM VM against openSUSE:Factory, built
+# packages kept in /work/rpms/<package>.
+#
+#   kvm-build                     # repo "standard", x86_64, the only *.spec here
+#   kvm-build standard x86_64 foo.spec [extra osc build options...]
+#
+# Override with environment variables:
+#   PROJECT (default openSUSE:Factory)  MEM (MB, default 8192)
+#   DISK (MB, default 20000)            JOBS (default: all CPUs)
+set -euo pipefail
+
+project=${PROJECT:-openSUSE:Factory}
+repo=${1:-standard}
+arch=${2:-x86_64}
+spec=${3:-}
+shift $(( $# < 3 ? $# : 3 ))
+
+if [[ -z $spec ]]; then
+    specs=(*.spec)
+    if [[ ${#specs[@]} -ne 1 || ! -e ${specs[0]} ]]; then
+        echo "kvm-build: run this in a package directory with exactly one .spec, or name it" >&2
+        exit 1
+    fi
+    spec=${specs[0]}
+fi
+
+if [[ ! -w /dev/kvm ]]; then
+    echo "kvm-build: /dev/kvm not available; start the container with osc-box" >&2
+    exit 1
+fi
+
+out=/work/rpms/${spec%.spec}
+mkdir -p "$out"
+
+set -x
+osc build --vm-type=kvm \
+    --vm-memory="${MEM:-8192}" \
+    --vm-disk-size="${DISK:-20000}" \
+    --jobs="${JOBS:-$(nproc)}" \
+    --alternative-project="$project" \
+    --keep-pkgs="$out" \
+    "$@" "$repo" "$arch" "$spec"

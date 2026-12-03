@@ -1,0 +1,66 @@
+#!/bin/bash
+# osc-box: start the osc packaging container.
+#
+#   osc-box               # interactive shell in /work
+#   osc-box <cmd...>      # run one command, e.g. osc-box osc results openSUSE:Factory foo
+#   osc-box --rebuild     # rebuild the image (picks up a newer Tumbleweed)
+#
+# Why sudo: osc build's VM setup attaches its disk image as a loop device
+# and mounts it, which needs real root. Rootless podman can't do that,
+# even with /dev/kvm passed through. So the container runs rootful and
+# privileged; the build itself still runs inside a KVM VM.
+set -euo pipefail
+
+IMAGE=localhost/osc-box:latest
+SRC_DIR=$(dirname "$(readlink -f "$0")")
+WORK=${OSC_BOX_WORK:-$HOME/osc-work}
+CONF=${OSC_BOX_CONF:-$HOME/.config/osc-box}
+
+build_image() {
+    sudo podman build --pull=newer -t "$IMAGE" -f "$SRC_DIR/Containerfile" "$SRC_DIR"
+}
+
+if [[ ${1:-} == --rebuild ]]; then
+    build_image
+    exit 0
+fi
+
+if [[ ! -e /dev/kvm ]]; then
+    echo "osc-box: /dev/kvm not found on the host (is SVM/virtualization enabled in firmware?)" >&2
+    exit 1
+fi
+
+# rootful podman keeps its own image store, so check there
+sudo podman image exists "$IMAGE" || build_image
+
+mkdir -p "$WORK" "$CONF"
+chmod 700 "$CONF"   # oscrc holds your OBS credentials
+
+# give files the container created (as root) back to you on exit
+cleanup() { sudo chown -R "$(id -u):$(id -g)" "$WORK" "$CONF" 2>/dev/null || true; }
+trap cleanup EXIT
+
+# Share the host's ssh-agent (if one is running) so git can push over SSH
+# without the private key ever entering the container.
+ssh_flags=()
+if [[ -n ${SSH_AUTH_SOCK:-} && -S $SSH_AUTH_SOCK ]]; then
+    ssh_flags=(-v "$SSH_AUTH_SOCK":/run/ssh-agent.sock -e SSH_AUTH_SOCK=/run/ssh-agent.sock)
+fi
+
+tty_flags=(-i)
+[[ -t 0 && -t 1 ]] && tty_flags=(-it)
+
+# :Z relabels only these two dedicated directories for SELinux;
+# never point them at your whole home directory.
+sudo podman run --rm "${tty_flags[@]}" \
+    --name "osc-box-$$" \
+    --hostname osc-box \
+    --privileged \
+    --device /dev/kvm \
+    -v "$WORK":/work:Z \
+    -v "$CONF":/root/.config/osc:Z \
+    -v osc-box-pkgcache:/var/tmp/osbuild-packagecache \
+    -e GIT_CONFIG_GLOBAL=/root/.config/osc/gitconfig \
+    -e GIT_SSH_COMMAND="ssh -o UserKnownHostsFile=/root/.config/osc/known_hosts" \
+    "${ssh_flags[@]}" \
+    "$IMAGE" "$@"
