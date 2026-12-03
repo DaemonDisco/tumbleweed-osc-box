@@ -13,7 +13,7 @@ inside a KVM virtual machine.
 ## Install
 
 ```sh
-git clone <this repo> ~/.local/share/osc-box
+git clone https://github.com/DaemonDisco/tumbleweed-osc-box.git ~/.local/share/osc-box
 ln -s ~/.local/share/osc-box/osc-box ~/.local/bin/osc-box
 ```
 
