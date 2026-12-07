@@ -17,8 +17,11 @@ git clone https://github.com/DaemonDisco/tumbleweed-osc-box.git ~/.local/share/o
 ln -s ~/.local/share/osc-box/osc-box ~/.local/bin/osc-box
 ```
 
-The script finds its `Containerfile` through the symlink, so the clone can live
-anywhere. The image is published to GitHub Container Registry as `ghcr.io/daemondisco/tumbleweed-osc-box:latest`, rebuilt from `main` every week so it tracks current Tumbleweed. `osc-box` pulls it the first time you run it, and falls back to building from the local `Containerfile` if the pull fails.
+The script finds its `Containerfile` through the symlink, so the clone can live anywhere.
+The image is published to GitHub Container Registry as
+`ghcr.io/daemondisco/tumbleweed-osc-box:latest`, rebuilt from `main` every week so it tracks
+current Tumbleweed. `osc-box` pulls it the first time you run it, and falls back to building
+from the local `Containerfile` if the pull fails.
 
 ## Usage
 
@@ -42,11 +45,11 @@ Built packages go to `/work/rpms/<spec name>`.
 
 ## Configuration
 
-Variable|Default|Notes
-:--|:--|:--	
-`OSC_BOX_IMAGE`|`ghcr.io/daemondisco/tumbleweed-osc-box:latest`|image to run; set to a branch tag (e.g. :my-branch) to test a work-in-progress build
-`OSC_BOX_WORK`|`~/osc-work`|host directory mounted at /work
-`OSC_BOX_CONF`|`~/.config/osc-box`|host directory for oscrc, git config and known_hosts
+| Variable        | Default                                         | Notes |
+|-----------------|-------------------------------------------------|-------|
+| `OSC_BOX_IMAGE` | `ghcr.io/daemondisco/tumbleweed-osc-box:latest` |image to run; set to a branch tag (e.g. `:my-branch`) to test a work-in-progress build |
+| `OSC_BOX_WORK`  | `~/osc-work`                                    |host directory mounted at `/work` |
+| `OSC_BOX_CONF`  | `~/.config/osc-box`                             |host directory for `oscrc`, git config and `known_hosts` |
 
 ## First-run setup
 
@@ -126,7 +129,10 @@ the project's key instead of using `--allow-unsigned-rpm`:
 
 ## Images and tags
 
-Pushes to `main` publish `:latest`. Pushes to any other branch publish a tag named after the branch, which is deleted when the branch is. To try a branch build: `OSC_BOX_IMAGE=ghcr.io/daemondisco/tumbleweed-osc-box:<branch> osc-box --update`, then run `osc-box` with the same variable.
+Pushes to `main` publish `:latest`. Pushes to any other branch publish a tag named
+after the branch, which is deleted when the branch is. To try a branch build:
+`OSC_BOX_IMAGE=ghcr.io/daemondisco/tumbleweed-osc-box:<branch> osc-box --update`,
+then run `osc-box` with the same variable.
 
 ## Notes
 

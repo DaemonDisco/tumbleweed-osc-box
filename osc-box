@@ -3,7 +3,8 @@
 #
 #   osc-box               # interactive shell in /work
 #   osc-box <cmd...>      # run one command, e.g. osc-box osc results openSUSE:Factory foo
-#   osc-box --rebuild     # rebuild the image (picks up a newer Tumbleweed)
+#   osc-box --update      # pull the latest published image
+#   osc-box --rebuild     # build the image from this checkout's Containerfile
 #
 # Why sudo: osc build's VM setup attaches its disk image as a loop device
 # and mounts it, which needs real root. Rootless podman can't do that,
@@ -75,4 +76,3 @@ sudo podman run --rm "${tty_flags[@]}" \
     -e GIT_SSH_COMMAND="ssh -o UserKnownHostsFile=/root/.config/osc/known_hosts" \
     "${ssh_flags[@]}" \
     "$IMAGE" "$@"
-
