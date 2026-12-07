@@ -11,19 +11,30 @@
 # privileged; the build itself still runs inside a KVM VM.
 set -euo pipefail
 
-IMAGE=localhost/osc-box:latest
+IMAGE="${OSC_BOX_IMAGE:-ghcr.io/daemondisco/tumbleweed-osc-box:latest}"
 SRC_DIR=$(dirname "$(readlink -f "$0")")
 WORK=${OSC_BOX_WORK:-$HOME/osc-work}
 CONF=${OSC_BOX_CONF:-$HOME/.config/osc-box}
 
 build_image() {
-    sudo podman build --pull=newer -t "$IMAGE" -f "$SRC_DIR/Containerfile" "$SRC_DIR"
+    podman build --pull=newer -t "$IMAGE" -f "$SRC_DIR/Containerfile" "$SRC_DIR"
 }
 
-if [[ ${1:-} == --rebuild ]]; then
+update_image() {
+    podman pull "$IMAGE"
+}
+
+# Handle flags before passing remaining args to the container
+case "${1:-}" in
+  --update)
+    update_image
+    exit 0
+    ;;
+  --rebuild)
     build_image
     exit 0
-fi
+    ;;
+esac
 
 if [[ ! -e /dev/kvm ]]; then
     echo "osc-box: /dev/kvm not found on the host (is SVM/virtualization enabled in firmware?)" >&2
@@ -31,7 +42,7 @@ if [[ ! -e /dev/kvm ]]; then
 fi
 
 # rootful podman keeps its own image store, so check there
-sudo podman image exists "$IMAGE" || build_image
+podman image exists "$IMAGE" || build_image
 
 mkdir -p "$WORK" "$CONF"
 chmod 700 "$CONF"   # oscrc holds your OBS credentials
@@ -48,7 +59,7 @@ if [[ -n ${SSH_AUTH_SOCK:-} && -S $SSH_AUTH_SOCK ]]; then
 fi
 
 tty_flags=(-i)
-[[ -t 0 && -t 1 ]] && tty_flags=(-it)
+[[, -t 0 && -t 1 ]] && tty_flags=(-it)
 
 # :Z relabels only these two dedicated directories for SELinux;
 # never point them at your whole home directory.
@@ -64,3 +75,4 @@ sudo podman run --rm "${tty_flags[@]}" \
     -e GIT_SSH_COMMAND="ssh -o UserKnownHostsFile=/root/.config/osc/known_hosts" \
     "${ssh_flags[@]}" \
     "$IMAGE" "$@"
+

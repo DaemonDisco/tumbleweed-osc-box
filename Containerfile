@@ -10,16 +10,23 @@ FROM registry.opensuse.org/opensuse/tumbleweed:latest
 # openssh-clients - git over SSH, using the host's ssh-agent
 # neovim     - editing specs and changelogs (the image has no vim)
 # less       - pager for osc/git output
-RUN zypper -n ref \
+RUN mkdir -p /etc/zypp/zypp.conf.d /etc/rpm \
+    && printf "[main]\nrpm.install.excludedocs = yes\n" > /etc/zypp/zypp.conf.d/99-excludedocs.conf \
+    && printf "%%_install_langs C:en\n" > /etc/rpm/macros.lang \
+    && zypper -n ref \
     && zypper -n in --no-recommends \
+       obs-service-cargo \
+       obs-service-tar \
+       obs-service-obs_scm \
+       obs-service-recompress \
        osc \
        build \
-       qemu-kvm \
+       qemu-x86 \
        e2fsprogs \
        git \
        git-lfs \
        openssh-clients \
-       neovim \
+       vim-small \
        less \
     && zypper -n cc -a
  
@@ -28,8 +35,7 @@ RUN zypper -n ref \
 RUN git lfs install --system \
     && git config --system --add safe.directory '*'
  
-COPY kvm-build /usr/local/bin/kvm-build
-RUN chmod 755 /usr/local/bin/kvm-build
+COPY --chmod=755 kvm-build /usr/local/bin/kvm-build
  
 WORKDIR /work
 CMD ["bash", "-l"]

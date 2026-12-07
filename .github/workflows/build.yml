@@ -1,0 +1,66 @@
+name: Build and Publish Container
+
+on:
+  push:
+    branches:
+      - '**' # Builds main and any feature/test branches
+  schedule:
+    - cron: '0 6 * * 1' # Weekly rebuild every Monday at 06:00 UTC
+  workflow_dispatch: # Allows manual trigger from the Actions tab
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set image name and tag
+        id: meta
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            echo "IMAGE=${{ env.REGISTRY }}/${OWNER}/tumbleweed-osc-box" >> $GITHUB_OUTPUT
+            echo "TAG=latest" >> $GITHUB_OUTPUT
+            echo "PACKAGE=tumbleweed-osc-box" >> $GITHUB_OUTPUT
+          else
+            # Sanitize branch name (replace slashes with dashes)
+            SAFE_BRANCH=$(echo "${{ github.ref_name }}" | sed 's/[^a-zA-Z0-9._-]/-/g')
+            # Separate package name so it defaults to private on first push
+            echo "IMAGE=${{ env.REGISTRY }}/${OWNER}/tumbleweed-osc-box-dev" >> $GITHUB_OUTPUT
+            echo "TAG=${SAFE_BRANCH}" >> $GITHUB_OUTPUT
+            echo "PACKAGE=tumbleweed-osc-box-dev" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Log in to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | podman login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+
+      - name: Build image with Podman
+        run: |
+          podman build \
+            --no-cache \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            -f Containerfile \
+            -t "${{ steps.meta.outputs.IMAGE }}:${{ steps.meta.outputs.TAG }}" \
+            .
+
+      - name: Push image to GHCR
+        run: |
+          podman push "${{ steps.meta.outputs.IMAGE }}:${{ steps.meta.outputs.TAG }}"
+
+      - name: Prune untagged/superseded versions
+        uses: bots-house/ghcr-prune-action@v1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          owner: ${{ github.repository_owner }}
+          package: ${{ steps.meta.outputs.PACKAGE }}
+          keep-tags-regex: '.*' # Keeps active tags (latest or branch names), deletes old untagged digests
+
