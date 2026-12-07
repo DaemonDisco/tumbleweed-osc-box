@@ -63,7 +63,9 @@ jobs:
             osc --version
             git --version
             git lfs version
-            command -v kvm-build qemu-system-x86_64 mkfs.ext4 ssh vim
+            for c in kvm-build qemu-system-x86_64 mkfs.ext4 ssh vim; do
+              command -v "$c" >/dev/null || { echo "missing: $c"; exit 1; }
+            done
             rpm -q obs-service-cargo obs-service-obs_scm obs-service-tar obs-service-recompress
           '
 
