@@ -17,11 +17,11 @@ WORK=${OSC_BOX_WORK:-$HOME/osc-work}
 CONF=${OSC_BOX_CONF:-$HOME/.config/osc-box}
 
 build_image() {
-    podman build --pull=newer -t "$IMAGE" -f "$SRC_DIR/Containerfile" "$SRC_DIR"
+    sudo podman build --pull=newer -t "$IMAGE" -f "$SRC_DIR/Containerfile" "$SRC_DIR"
 }
 
 update_image() {
-    podman pull "$IMAGE"
+    sudo podman pull "$IMAGE"
 }
 
 # Handle flags before passing remaining args to the container
@@ -42,7 +42,7 @@ if [[ ! -e /dev/kvm ]]; then
 fi
 
 # rootful podman keeps its own image store, so check there
-podman image exists "$IMAGE" || build_image
+sudo podman image exists "$IMAGE" || update_image || build_image
 
 mkdir -p "$WORK" "$CONF"
 chmod 700 "$CONF"   # oscrc holds your OBS credentials
@@ -59,7 +59,7 @@ if [[ -n ${SSH_AUTH_SOCK:-} && -S $SSH_AUTH_SOCK ]]; then
 fi
 
 tty_flags=(-i)
-[[, -t 0 && -t 1 ]] && tty_flags=(-it)
+[[ -t 0 && -t 1 ]] && tty_flags=(-it)
 
 # :Z relabels only these two dedicated directories for SELinux;
 # never point them at your whole home directory.
