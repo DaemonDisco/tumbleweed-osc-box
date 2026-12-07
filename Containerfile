@@ -11,7 +11,7 @@ FROM registry.opensuse.org/opensuse/tumbleweed:latest
 # neovim     - editing specs and changelogs (the image has no vim)
 # less       - pager for osc/git output
 RUN mkdir -p /etc/zypp/zypp.conf.d /etc/rpm \
-    && printf "[main]\nrpm.install.excludedocs = yes\n" > /etc/zypp/zypp.conf.d/99-excludedocs.conf \
+    && printf '%%_excludedocs 1\n' > /etc/rpm/macros.excludedocs \
     && printf "%%_install_langs C:en\n" > /etc/rpm/macros.lang \
     && zypper -n ref \
     && zypper -n in --no-recommends \
