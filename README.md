@@ -45,11 +45,12 @@ Built packages go to `/work/rpms/<spec name>`.
 
 ## Configuration
 
-| Variable        | Default                                         | Notes |
-|-----------------|-------------------------------------------------|-------|
-| `OSC_BOX_IMAGE` | `ghcr.io/daemondisco/tumbleweed-osc-box:latest` | image to run; set to a branch tag (e.g. `:my-branch`) or `localhost/osc-box:latest` for a local build |
-| `OSC_BOX_WORK`  | `~/osc-work`                                    | host directory mounted at `/work` |
-| `OSC_BOX_CONF`  | `~/.config/osc-box`                             | host directory for `oscrc`, git config and `known_hosts` |
+| Variable              | Default                                         | Notes |
+|-----------------------|-------------------------------------------------|-------|
+| `OSC_BOX_IMAGE`       | `ghcr.io/daemondisco/tumbleweed-osc-box:latest` | image to run; set to a branch tag (e.g. `:my-branch`) or `localhost/osc-box:latest` for a local build |
+| `OSC_BOX_LOCAL_IMAGE` | `localhost/osc-box:latest`                      | image to build; *optional*, set to use a custom name |  
+| `OSC_BOX_WORK`        | `~/osc-work`                                    | host directory mounted at `/work` |
+| `OSC_BOX_CONF`        | `~/.config/osc-box`                             | host directory for `oscrc`, git config and `known_hosts` |
 
 ## First-run setup
 

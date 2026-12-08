@@ -116,4 +116,3 @@ jobs:
             echo "deleting version $id (:$tag)"
             gh api -X DELETE "$api/$id"
           done
-
