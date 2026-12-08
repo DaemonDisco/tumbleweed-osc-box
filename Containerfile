@@ -39,4 +39,3 @@ COPY --chmod=755 kvm-build /usr/local/bin/kvm-build
 
 WORKDIR /work
 CMD ["bash", "-l"]
-
