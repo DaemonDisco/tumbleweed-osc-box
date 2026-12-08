@@ -28,7 +28,7 @@ jobs:
       packages: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Image name and tag
         id: meta
@@ -60,7 +60,7 @@ jobs:
         run: |
           podman run --rm "$REF" bash -c '
             set -e
-            osc --version
+            osc version
             git --version
             git lfs version
             for c in kvm-build qemu-system-x86_64 mkfs.ext4 ssh vim; do
