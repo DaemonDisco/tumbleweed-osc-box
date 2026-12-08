@@ -2,26 +2,24 @@ name: Build and publish image
 
 # One GHCR package: ghcr.io/<owner>/tumbleweed-osc-box
 #   main            -> :latest (also rebuilt weekly for a fresh Tumbleweed)
-#   other branches  -> :<branch-name>, removed again when the branch is deleted
+#   other branches  -> :<branch-name>, removed again when the branch is deleted (see delete-branch-tag.yml)
 on:
   push:
     branches: ['**']
   schedule:
     - cron: '17 6 * * 1'   # Mondays 06:17 UTC; scheduled runs use main
   workflow_dispatch:
-  delete:                  # branch deleted -> delete its image tag
 
 env:
   REGISTRY: ghcr.io
   PACKAGE: tumbleweed-osc-box
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    if: github.event_name != 'delete'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -89,31 +87,3 @@ jobs:
           package-type: container
           delete-only-untagged-versions: 'true'
           min-versions-to-keep: 0
-
-  delete-branch-tag:
-    if: github.event_name == 'delete' && github.event.ref_type == 'branch'
-    runs-on: ubuntu-latest
-    permissions:
-      packages: write
-
-    steps:
-      - name: Delete the deleted branch's image tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OWNER: ${{ github.repository_owner }}
-          BRANCH: ${{ github.event.ref }}
-        run: |
-          tag=${BRANCH//[^a-zA-Z0-9._-]/-}
-          if [[ $tag == latest ]]; then
-            echo "refusing to delete :latest"; exit 1
-          fi
-          api="/users/$OWNER/packages/container/$PACKAGE/versions"
-          ids=$(gh api --paginate "$api" \
-                  --jq ".[] | select(.metadata.container.tags | index(\"$tag\")) | .id")
-          if [[ -z $ids ]]; then
-            echo "no image tagged :$tag"; exit 0
-          fi
-          for id in $ids; do
-            echo "deleting version $id (:$tag)"
-            gh api -X DELETE "$api/$id"
-          done
