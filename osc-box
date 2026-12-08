@@ -13,12 +13,14 @@
 set -euo pipefail
 
 IMAGE="${OSC_BOX_IMAGE:-ghcr.io/daemondisco/tumbleweed-osc-box:latest}"
+LOCAL_IMAGE="${OSC_BOX_LOCAL_IMAGE:-localhost/osc-box:latest}"
 SRC_DIR=$(dirname "$(readlink -f "$0")")
 WORK=${OSC_BOX_WORK:-$HOME/osc-work}
 CONF=${OSC_BOX_CONF:-$HOME/.config/osc-box}
 
 build_image() {
-    sudo podman build --pull=newer -t "$IMAGE" -f "$SRC_DIR/Containerfile" "$SRC_DIR"
+    sudo podman build --pull=newer -t "$LOCAL_IMAGE" -f "$SRC_DIR/Containerfile" "$SRC_DIR"
+    echo "osc-box: built $LOCAL_IMAGE; use it with OSC_BOX_IMAGE=$LOCAL_IMAGE osc-box" >&2
 }
 
 update_image() {
@@ -43,7 +45,11 @@ if [[ ! -e /dev/kvm ]]; then
 fi
 
 # rootful podman keeps its own image store, so check there
-sudo podman image exists "$IMAGE" || update_image || build_image
+if ! sudo podman image exists "$IMAGE" && ! update_image; then
+    echo "osc-box: couldn't pull $IMAGE; falling back to a local build" >&2
+    IMAGE=$LOCAL_IMAGE
+    sudo podman image exists "$IMAGE" || build_image
+fi
 
 mkdir -p "$WORK" "$CONF"
 chmod 700 "$CONF"   # oscrc holds your OBS credentials

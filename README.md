@@ -21,15 +21,15 @@ The script finds its `Containerfile` through the symlink, so the clone can live 
 The image is published to GitHub Container Registry as
 `ghcr.io/daemondisco/tumbleweed-osc-box:latest`, rebuilt from `main` every week so it tracks
 current Tumbleweed. `osc-box` pulls it the first time you run it, and falls back to building
-from the local `Containerfile` if the pull fails.
+ `localhost/osc-box:latest` from the local `Containerfile`.
 
 ## Usage
 
 ```sh
-osc-box                 # shell in /work (~/osc-work on the host)
-osc-box <command...>    # run one command, e.g. osc-box osc results openSUSE:Factory <pkg>
-osc-box --update        # pull the latest published image
-osc-box --rebuild       # build the image locally from this checkout's Containerfile
+osc-box               # shell in /work (~/osc-work on the host)
+osc-box <command...>  # run one command, e.g. osc-box osc results openSUSE:Factory <pkg>
+osc-box --update      # pull the latest published image
+osc-box --rebuild     # build localhost/osc-box:latest from this checkout's Containerfile
 ```
 
 Inside the container, from a package checkout:
@@ -47,9 +47,9 @@ Built packages go to `/work/rpms/<spec name>`.
 
 | Variable        | Default                                         | Notes |
 |-----------------|-------------------------------------------------|-------|
-| `OSC_BOX_IMAGE` | `ghcr.io/daemondisco/tumbleweed-osc-box:latest` |image to run; set to a branch tag (e.g. `:my-branch`) to test a work-in-progress build |
-| `OSC_BOX_WORK`  | `~/osc-work`                                    |host directory mounted at `/work` |
-| `OSC_BOX_CONF`  | `~/.config/osc-box`                             |host directory for `oscrc`, git config and `known_hosts` |
+| `OSC_BOX_IMAGE` | `ghcr.io/daemondisco/tumbleweed-osc-box:latest` | image to run; set to a branch tag (e.g. `:my-branch`) or `localhost/osc-box:latest` for a local build |
+| `OSC_BOX_WORK`  | `~/osc-work`                                    | host directory mounted at `/work` |
+| `OSC_BOX_CONF`  | `~/.config/osc-box`                             | host directory for `oscrc`, git config and `known_hosts` |
 
 ## First-run setup
 
