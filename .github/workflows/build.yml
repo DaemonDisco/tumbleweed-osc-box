@@ -60,7 +60,8 @@ jobs:
         run: |
           podman run --rm "$REF" bash -c '
             set -e
-            osc version
+            rpm -q osc build
+            osc --help >/dev/null
             git --version
             git lfs version
             for c in kvm-build qemu-system-x86_64 mkfs.ext4 ssh vim; do
