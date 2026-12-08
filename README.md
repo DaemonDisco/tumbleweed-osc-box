@@ -17,15 +17,19 @@ git clone https://github.com/DaemonDisco/tumbleweed-osc-box.git ~/.local/share/o
 ln -s ~/.local/share/osc-box/osc-box ~/.local/bin/osc-box
 ```
 
-The script finds its `Containerfile` through the symlink, so the clone can live
-anywhere. The image is built the first time you run `osc-box`.
+The script finds its `Containerfile` through the symlink, so the clone can live anywhere.
+The image is published to GitHub Container Registry as
+`ghcr.io/daemondisco/tumbleweed-osc-box:latest`, rebuilt from `main` every week so it tracks
+current Tumbleweed. `osc-box` pulls it the first time you run it, and falls back to building
+ `localhost/osc-box:latest` from the local `Containerfile`.
 
 ## Usage
 
 ```sh
-osc-box                 # shell in /work (~/osc-work on the host)
-osc-box <command...>    # run one command, e.g. osc-box osc results openSUSE:Factory <pkg>
-osc-box --rebuild       # rebuild the image (newer Tumbleweed, Containerfile changes)
+osc-box               # shell in /work (~/osc-work on the host)
+osc-box <command...>  # run one command, e.g. osc-box osc results openSUSE:Factory <pkg>
+osc-box --update      # pull the latest published image
+osc-box --rebuild     # build localhost/osc-box:latest from this checkout's Containerfile
 ```
 
 Inside the container, from a package checkout:
@@ -38,6 +42,15 @@ MEM=16384 DISK=30000 JOBS=16 kvm-build      # VM memory/disk in MB; jobs default
 ```
 
 Built packages go to `/work/rpms/<spec name>`.
+
+## Configuration
+
+| Variable              | Default                                         | Notes |
+|-----------------------|-------------------------------------------------|-------|
+| `OSC_BOX_IMAGE`       | `ghcr.io/daemondisco/tumbleweed-osc-box:latest` | image to run; set to a branch tag (e.g. `:my-branch`) or `localhost/osc-box:latest` for a local build |
+| `OSC_BOX_LOCAL_IMAGE` | `localhost/osc-box:latest`                      | image to build; *optional*, set to use a custom name |  
+| `OSC_BOX_WORK`        | `~/osc-work`                                    | host directory mounted at `/work` |
+| `OSC_BOX_CONF`        | `~/.config/osc-box`                             | host directory for `oscrc`, git config and `known_hosts` |
 
 ## First-run setup
 
@@ -83,6 +96,10 @@ if you don't have one).
 Alternative without SSH: an HTTPS token with only `write:repository` and an
 expiry date, kept in memory with `git config --global credential.helper 'cache --timeout=3600'`.
 
+## What's in the image
+
+Besides `osc`, `build`, `git` and `git-lfs`, the image includes the OBS source services most packages use (`obs_scm`, `tar`, `recompress`, and `cargo_vendor`/`cargo_audit` for Rust), so `osc service runall` works locally. Documentation and non-English translations are left out to keep the image small.
+
 ## What persists
 
 | Host                      | Container                         | Holds                                  |
@@ -110,6 +127,13 @@ zypper -n in --no-recommends --allow-unsigned-rpm /rpms/<pkg>-*.rpm
 Packages downloaded from an OBS project (`osc getbinaries`) are signed; import
 the project's key instead of using `--allow-unsigned-rpm`:
 `osc signkey <project> > key.asc && rpm --import key.asc`.
+
+## Images and tags
+
+Pushes to `main` publish `:latest`. Pushes to any other branch publish a tag named
+after the branch, which is deleted when the branch is. To try a branch build:
+`OSC_BOX_IMAGE=ghcr.io/daemondisco/tumbleweed-osc-box:<branch> osc-box --update`,
+then run `osc-box` with the same variable.
 
 ## Notes
 
